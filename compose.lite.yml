@@ -1,0 +1,15 @@
+services:
+  spark:
+    image: final-project/spark:3.5.3
+    user: root
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    environment:
+      SPARK_LOCAL_HOSTNAME: spark
+    volumes:
+      - ./jobs:/app/jobs:ro
+      - ./config:/app/config:ro
+      - ./data:/data
+      - ./artifacts:/artifacts
+    ports:
+      - "127.0.0.1:4040:4040"
+    profiles: [jobs]

@@ -1,0 +1,48 @@
+name: Kiểm tra mã
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "latest"
+      - run: uv sync --locked --python 3.11
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -m "not integration" -q
+      - run: docker compose -f docker-compose.yml -f compose.lite.yml -f compose.mac.yml config --quiet
+      - run: docker compose -f docker-compose.yml -f compose.cdc.yml config --quiet
+  integration:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --python 3.11
+      - name: Dựng image Spark
+        run: docker build --target spark -t final-project/spark:3.5.3 images
+      - name: Kafka, Delta và Gold fixture
+        run: uv run python scripts/ci_integration.py
+      - name: PostgreSQL, Debezium và Iceberg
+        run: uv run python scripts/validate_cdc.py
+      - name: Kiểm triển khai gói đã đóng
+        run: uv run python scripts/ci_deploy.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-evidence
+          path: |
+            work/ci/**/result.json
+            work/ci/**/*.log
+            artifacts/evidence/
+            artifacts/logs/cdc*.log
+            artifacts/staging/*/smoke.log

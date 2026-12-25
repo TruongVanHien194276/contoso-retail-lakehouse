@@ -1,0 +1,13 @@
+rules:
+  - id: INVALID_JSON
+    valid_if: "parsed_json IS NOT NULL"
+  - id: MISSING_KEY
+    valid_if: "order_key IS NOT NULL AND line_number IS NOT NULL"
+  - id: INVALID_QUANTITY
+    valid_if: "quantity IS NOT NULL AND quantity > 0"
+  - id: INVALID_PRICE
+    valid_if: "unit_price IS NOT NULL AND unit_price >= 0 AND net_price IS NOT NULL AND net_price >= 0 AND unit_cost IS NOT NULL AND unit_cost >= 0"
+  - id: INVALID_DATES
+    valid_if: "order_date IS NOT NULL AND delivery_date IS NOT NULL AND delivery_date >= order_date"
+  - id: MISSING_REF_KEY
+    valid_if: "customer_key IS NOT NULL AND store_key IS NOT NULL AND product_key IS NOT NULL"

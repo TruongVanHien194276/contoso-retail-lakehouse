@@ -1,0 +1,5 @@
+services:
+  spark:
+    volumes:
+      - ${CI_DATA_DIR:-./work/ci/data}:/data
+      - ${CI_ARTIFACT_DIR:-./work/ci/artifacts}:/artifacts

@@ -1,0 +1,26 @@
+name: Đóng gói phiên bản
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Mã phiên bản
+        required: true
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --python 3.11
+      - run: uv run ruff check .
+      - run: uv run pytest -m "not integration" -q
+      - name: Tạo gói
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+        run: uv run python scripts/release.py package --version "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contoso-release
+          path: artifacts/releases/

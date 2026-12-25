@@ -1,0 +1,20 @@
+# Loại dữ liệu nguồn, log và file chạy thử khỏi Git
+# Một số nguồn chỉ cho phép tải trực tiếp, không phân phối lại
+data/*
+!data/.gitkeep
+logs/*
+!logs/.gitkeep
+__pycache__/
+*.pyc
+.env
+.venv/
+.pytest_cache/
+.ruff_cache/
+artifacts/
+*.local.json
+.ipynb_checkpoints/
+work/
+.DS_Store
+.agents/
+.claude/
+node_modules/

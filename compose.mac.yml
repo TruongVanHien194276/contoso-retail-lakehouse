@@ -1,0 +1,27 @@
+x-mac-env: &mac-env
+  AIRFLOW__CORE__PARALLELISM: "1"
+  AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "1"
+  AIRFLOW__API__WORKERS: "1"
+
+services:
+  airflow-init:
+    environment: *mac-env
+
+  airflow-apiserver:
+    environment: *mac-env
+    volumes:
+      - ./artifacts:/artifacts
+
+  airflow-scheduler:
+    environment: *mac-env
+    volumes:
+      - ./jobs:/app/jobs:ro
+      - ./config:/app/config:ro
+      - ./artifacts:/artifacts
+
+  airflow-dag-processor:
+    environment: *mac-env
+
+  spark-worker:
+    volumes:
+      - ./artifacts:/artifacts

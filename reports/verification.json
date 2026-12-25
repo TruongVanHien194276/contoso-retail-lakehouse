@@ -1,0 +1,415 @@
+{
+  "gold_core": {
+    "rows": 41583,
+    "quantity": 129904,
+    "revenue_usd": "34734071.2966",
+    "gross_profit_usd": "19416312.6966",
+    "namespace": "core",
+    "unknown_foreign_keys": 0,
+    "fx_max_roundtrip_error": "0.000001",
+    "delta_version": 2,
+    "time_travel_rows": 41583,
+    "time_travel_version": 0,
+    "application_id": "app-20261224180733-0008",
+    "dimension_counts": {
+      "product": 2518,
+      "store": 75,
+      "customer": 104991,
+      "date": 1462
+    }
+  },
+  "gold_history": {
+    "rows": 201510,
+    "quantity": 633287,
+    "revenue_usd": "169098858.7086",
+    "gross_profit_usd": "94496320.0086",
+    "namespace": "history",
+    "unknown_foreign_keys": 0,
+    "fx_max_roundtrip_error": "0.000001",
+    "delta_version": 0,
+    "time_travel_rows": 201510,
+    "time_travel_version": 0,
+    "application_id": "local-1798163899981",
+    "dimension_counts": {
+      "product": 2518,
+      "store": 75,
+      "customer": 104991,
+      "date": 1462
+    }
+  },
+  "dq": {
+    "namespace": "dq",
+    "bronze_messages": 5116,
+    "audited_messages": 5116,
+    "quarantine": 76,
+    "silver_rows": 4948,
+    "distinct_keys": 4948,
+    "silver_violations": 0,
+    "quantity": 15639,
+    "net_local": "4248971.0171",
+    "rules": {
+      "INVALID_JSON": 8,
+      "INVALID_QUANTITY": 32,
+      "INVALID_DATES": 22,
+      "INVALID_PRICE": 40,
+      "MISSING_REF_KEY": 44,
+      "MISSING_KEY": 26
+    }
+  },
+  "live": {
+    "namespace": "live",
+    "bronze_messages": 10200,
+    "audited_messages": 10200,
+    "quarantine": 0,
+    "silver_rows": 5000,
+    "distinct_keys": 5000,
+    "silver_violations": 0,
+    "quantity": 15771,
+    "net_local": "4299607.9439",
+    "rules": {}
+  },
+  "replay_comparison": {
+    "before": {
+      "namespace": "core",
+      "bronze_messages": 41583,
+      "audited_messages": 41583,
+      "quarantine": 0,
+      "silver_rows": 41583,
+      "distinct_keys": 41583,
+      "silver_violations": 0,
+      "quantity": 129904,
+      "net_local": "34734071.2966",
+      "rules": {},
+      "missing_source_keys": 0,
+      "unexpected_keys": 0
+    },
+    "after": {
+      "namespace": "core",
+      "bronze_messages": 46583,
+      "audited_messages": 46583,
+      "quarantine": 0,
+      "silver_rows": 41583,
+      "distinct_keys": 41583,
+      "silver_violations": 0,
+      "quantity": 129904,
+      "net_local": "34734071.2966",
+      "rules": {},
+      "missing_source_keys": 0,
+      "unexpected_keys": 0
+    },
+    "passed": true
+  },
+  "star_schema": {
+    "core": {
+      "rows": 41583,
+      "grain": [
+        "order_key",
+        "line_number"
+      ],
+      "foreign_keys": [
+        "product_key",
+        "store_key",
+        "customer_key",
+        "order_date_key",
+        "delivery_date_key"
+      ],
+      "joins_preserve_rows": true,
+      "date_roles": [
+        "placed",
+        "delivered"
+      ],
+      "application_id": "local-1798164349591"
+    },
+    "history": {
+      "rows": 201510,
+      "grain": [
+        "order_key",
+        "line_number"
+      ],
+      "foreign_keys": [
+        "product_key",
+        "store_key",
+        "customer_key",
+        "order_date_key",
+        "delivery_date_key"
+      ],
+      "joins_preserve_rows": true,
+      "date_roles": [
+        "placed",
+        "delivered"
+      ],
+      "application_id": "local-1798164349591"
+    }
+  },
+  "cdc_validation": {
+    "passed": true,
+    "source_before": [
+      {
+        "store_id": 10,
+        "sla_days": 2
+      },
+      {
+        "store_id": 20,
+        "sla_days": 3
+      },
+      {
+        "store_id": 999999,
+        "sla_days": 4
+      }
+    ],
+    "source_after": [
+      {
+        "store_id": 10,
+        "sla_days": 1
+      },
+      {
+        "store_id": 30,
+        "sla_days": 5
+      },
+      {
+        "store_id": 999999,
+        "sla_days": 4
+      }
+    ],
+    "iceberg_matches_source": true,
+    "reapply_unchanged": true,
+    "before_snapshot": 4724699577125246706,
+    "operations": {
+      "r": 12,
+      "c": 1,
+      "u": 2,
+      "d": 1
+    },
+    "schema_before": [
+      "store_id",
+      "sla_days",
+      "updated_at",
+      "event_op",
+      "source_lsn",
+      "is_deleted",
+      "kafka_partition",
+      "kafka_offset"
+    ],
+    "schema_after": [
+      "store_id",
+      "sla_days",
+      "updated_at",
+      "event_op",
+      "source_lsn",
+      "is_deleted",
+      "kafka_partition",
+      "kafka_offset",
+      "sla_note"
+    ],
+    "time_travel": {
+      "snapshot_id": 4724699577125246706,
+      "store_10_sla": 2,
+      "store_20_active": 1
+    }
+  },
+  "airflow_runs": [
+    {
+      "dag_id": "contoso_streaming",
+      "run_id": "verify-da927cff7905",
+      "state": "success",
+      "seconds": 161.5
+    },
+    {
+      "dag_id": "contoso_batch",
+      "run_id": "verify-bb4c1bc03ac9",
+      "state": "success",
+      "seconds": 571.3
+    },
+    {
+      "dag_id": "contoso_batch",
+      "run_id": "verify-0a9eb91751eb",
+      "state": "success",
+      "seconds": 487.4
+    }
+  ],
+  "extra_airflow_runs": [
+    {
+      "dag_id": "contoso_cdc",
+      "run_id": "verify-5eb46fec70f5",
+      "state": "success",
+      "seconds": 119.3
+    },
+    {
+      "dag_id": "stack_check",
+      "run_id": "verify-15c53233e555",
+      "state": "success",
+      "seconds": 63.0
+    }
+  ],
+  "defense_demo": {
+    "passed": true,
+    "added_messages": 100,
+    "before": {
+      "namespace": "core",
+      "bronze_messages": 46583,
+      "audited_messages": 46583,
+      "quarantine": 0,
+      "silver_rows": 41583,
+      "distinct_keys": 41583,
+      "silver_violations": 0,
+      "quantity": 129904,
+      "net_local": "34734071.2966",
+      "rules": {}
+    },
+    "after": {
+      "namespace": "core",
+      "bronze_messages": 46683,
+      "audited_messages": 46683,
+      "quarantine": 0,
+      "silver_rows": 41583,
+      "distinct_keys": 41583,
+      "silver_violations": 0,
+      "quantity": 129904,
+      "net_local": "34734071.2966",
+      "rules": {},
+      "missing_source_keys": 0,
+      "unexpected_keys": 0
+    },
+    "seconds": 73.26,
+    "checked_at": "2026-12-25T02:18:50.897728+00:00"
+  },
+  "ci_deploy_manifest": {
+    "version": "ci-556dddc89c",
+    "sha256": "8c2daf4e286b3a67f73c2dd222883f6ce0613d33e009fd89013224911aaf2cd7",
+    "archive": "contoso.tar.gz",
+    "status": "passed",
+    "scope": "staging app trên Gold fixture 500 dòng",
+    "app_smoke": {
+      "passed": true,
+      "rows": 500,
+      "source_snapshot": "87adafae460a428b82ca05d60b9b2587",
+      "pages": [
+        "Bán hàng",
+        "Xu hướng",
+        "Sản phẩm",
+        "Khách hàng",
+        "Thị trường",
+        "Chiết khấu",
+        "Biên lãi",
+        "Giao hàng",
+        "Chất lượng dữ liệu",
+        "Vận hành CDC",
+        "Dự báo & mô hình"
+      ],
+      "cdc_data_present": true,
+      "ml_data_present": true
+    }
+  },
+  "business_insights": {
+    "kpi": {
+      "rows": 41583,
+      "quantity": 129904,
+      "revenue_usd": 34734071.2966,
+      "gross_profit_usd": 19416312.6966,
+      "margin": 0.5589990453696282,
+      "p50_days": 2.0,
+      "p90_days": 4.0
+    },
+    "channels": [
+      {
+        "channel": "Online",
+        "revenue_usd": 21299071.1084,
+        "gross_profit_usd": 11897846.4584,
+        "quantity": 79423,
+        "revenue_share": 0.6132039900109519
+      },
+      {
+        "channel": "Store",
+        "revenue_usd": 13435000.1882,
+        "gross_profit_usd": 7518466.2382,
+        "quantity": 50481,
+        "revenue_share": 0.38679600998904806
+      }
+    ],
+    "categories": [
+      {
+        "category": "Audio",
+        "revenue_usd": 677271.9901,
+        "gross_profit_usd": 370606.9701,
+        "quantity": 5307,
+        "margin": 0.5472055178972918
+      },
+      {
+        "category": "Cameras and camcorders",
+        "revenue_usd": 1732010.7165,
+        "gross_profit_usd": 996034.9565,
+        "quantity": 5095,
+        "margin": 0.5750743612676718
+      },
+      {
+        "category": "Cell phones",
+        "revenue_usd": 6309713.3066,
+        "gross_profit_usd": 3405371.2966,
+        "quantity": 32660,
+        "margin": 0.5397030151968966
+      },
+      {
+        "category": "Computers",
+        "revenue_usd": 12387842.2143,
+        "gross_profit_usd": 6941716.0443,
+        "quantity": 32076,
+        "margin": 0.5603652294091038
+      },
+      {
+        "category": "Games and Toys",
+        "revenue_usd": 289030.5298,
+        "gross_profit_usd": 152271.2198,
+        "quantity": 10962,
+        "margin": 0.5268343794178658
+      },
+      {
+        "category": "Home Appliances",
+        "revenue_usd": 6148232.3228,
+        "gross_profit_usd": 3415175.2028,
+        "quantity": 11124,
+        "margin": 0.5554726990610329
+      },
+      {
+        "category": "Music, Movies and Audio Books",
+        "revenue_usd": 2318393.1158,
+        "gross_profit_usd": 1362477.7958,
+        "quantity": 22789,
+        "margin": 0.5876819537267538
+      },
+      {
+        "category": "TV and Video",
+        "revenue_usd": 4871577.1007,
+        "gross_profit_usd": 2772659.2107,
+        "quantity": 9891,
+        "margin": 0.5691502265871138
+      }
+    ],
+    "delivery": [
+      {
+        "channel": "Online",
+        "p50": 3.0,
+        "p90": 5.0,
+        "sample": 25299
+      },
+      {
+        "channel": "Store",
+        "p50": 0.0,
+        "p90": 0.0,
+        "sample": 16284
+      }
+    ]
+  },
+  "local_ci_fixture": {
+    "passed": true,
+    "run_id": "556dddc89c",
+    "source_rows": 500,
+    "messages": 553,
+    "silver_rows": 500,
+    "quarantine": 3,
+    "gold_rows": 500,
+    "revenue_usd": "29500"
+  },
+  "collected_at": "2026-12-25T02:27:54.924444+00:00",
+  "scope": "Các lượt chạy thực tế tại máy, CI GitHub xem Actions",
+  "currency_note": "net_local trong bằng chứng cũ là giá cơ sở USD"
+}

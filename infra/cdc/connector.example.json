@@ -1,0 +1,23 @@
+{
+  "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+  "tasks.max": "1",
+  "database.hostname": "ops-postgres",
+  "database.port": "5432",
+  "database.user": "contoso_cdc",
+  "database.password": "contoso_cdc_local_demo",
+  "database.dbname": "contoso_ops",
+  "topic.prefix": "contoso_ops",
+  "plugin.name": "pgoutput",
+  "slot.name": "contoso_policy_slot",
+  "publication.name": "contoso_policy_pub",
+  "publication.autocreate.mode": "disabled",
+  "table.include.list": "public.store_delivery_policy",
+  "snapshot.mode": "always",
+  "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+  "key.converter.schemas.enable": "false",
+  "value.converter.schemas.enable": "false",
+  "topic.creation.default.replication.factor": "1",
+  "topic.creation.default.partitions": "1",
+  "tombstones.on.delete": "true"
+}

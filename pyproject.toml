@@ -1,0 +1,42 @@
+[project]
+name = "contoso-retail-lakehouse"
+version = "0.1.0"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "duckdb>=1.4,<2",
+    "pyarrow>=17,<24",
+    "pandas>=2.2,<3",
+    "pyyaml>=6,<7",
+    "confluent-kafka>=2.12,<3",
+    "streamlit>=1.69.0",
+    "plotly>=7.3.0",
+    "numpy>=1.26,<3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "ruff>=0.14,<1",
+]
+ml = [
+    "chronos-forecasting==3.0.0",
+    "psutil>=6,<8",
+    "torch>=2.2,<3",
+]
+
+[tool.ruff]
+line-length = 79
+indent-width = 4
+exclude = [".venv", "data", "artifacts", "logs"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F"]
+ignore = ["E402"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+norecursedirs = ["artifacts", "data", "logs", "work", ".venv"]
+markers = [
+    "integration: cần bản xuất Gold đã đối soát",
+]

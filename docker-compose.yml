@@ -1,0 +1,288 @@
+# Bộ hạ tầng Final Project của lớp
+# Viết Spark job trong jobs/, DAG trong dags/, notebook trong notebooks/
+# Redpanda nhận Kafka tại redpanda:9092 trong Docker và localhost:19092 trên máy
+# Các trang xem dữ liệu
+#   Redpanda Console 8080, Spark Master 8081, Spark Worker 8082
+#   JupyterLab 8888, Spark UI của notebook 4050, Airflow 8085
+# Airflow dùng PostgreSQL lưu trạng thái, scheduler chạy Spark driver
+# Task đọc DAG và task chờ chạy ở các dịch vụ riêng
+# fetch và producer chỉ chạy khi được gọi
+# Dựng stack bằng docker compose up -d
+# Dừng bằng docker compose down, dữ liệu trong volume vẫn còn
+# Lệnh down -v xóa volume Kafka và PostgreSQL, dữ liệu ./data vẫn còn
+# Các cổng lấy từ .env
+
+x-airflow-common: &airflow-common
+  build:
+    context: ./images
+    target: airflow
+  image: final-project/airflow:3.3.2
+  environment: &airflow-common-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API_AUTH__JWT_SECRET: final-project-jwt-secret
+    AIRFLOW__API_AUTH__JWT_ISSUER: airflow
+    # Mở trang là có quyền quản trị, cấu hình này dùng cho máy học tập
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL: "30"
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    # Số task chạy đồng thời, mỗi Spark driver dùng khoảng 1 GB trong scheduler
+    AIRFLOW__CORE__PARALLELISM: "4"
+    # Kết nối spark_default dùng chung cho SparkSubmitOperator
+    # Khai báo bằng JSON để giữ tiền tố spark:// và dựng lại được kết nối
+    AIRFLOW_CONN_SPARK_DEFAULT: '{"conn_type": "spark", "host": "spark://spark-master", "port": 7077, "extra": {"deploy-mode": "client"}}'
+    # Địa chỉ broker cho job chạy trong Docker
+    KAFKA_BOOTSTRAP: redpanda:9092
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - ./jobs:/opt/airflow/jobs
+    - ./logs:/opt/airflow/logs
+    - ./config:/opt/airflow/config
+    - ./plugins:/opt/airflow/plugins
+    # Driver, notebook và executor cùng thấy bảng dưới đường dẫn /data
+    - ./data:/data
+  user: "${AIRFLOW_UID:-50000}:0"
+  depends_on: &airflow-common-depends-on
+    postgres:
+      condition: service_healthy
+
+x-spark-common: &spark-common
+  build:
+    context: ./images
+    target: spark
+  image: final-project/spark:3.5.3
+  # Executor ghi bảng bằng root, umask cho phép tài khoản Airflow ghi tiếp
+  user: root
+  volumes:
+    - ./data:/data
+    # Gắn cùng đường dẫn jobs để đọc được file cấu hình trong UDF hoặc foreachBatch
+    # Spark tự gửi mã job và thư viện --py-files đến executor
+    - ./jobs:/opt/airflow/jobs:ro
+
+x-tools-common: &tools-common
+  build:
+    context: ./images
+    target: tools
+  image: final-project/tools:1.0
+  profiles: ["tools"]
+  # Dùng cùng tài khoản với Airflow để đọc và dọn file được
+  user: "${AIRFLOW_UID:-50000}:0"
+  volumes:
+    - ./tools:/tools:ro
+    - ./data:/data
+
+services:
+
+  # Redpanda một nút và trang xem topic, message
+  redpanda:
+    image: redpandadata/redpanda:v24.2.7
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      # Giới hạn Redpanda ở 1 GB để chừa RAM cho Spark
+      - --memory=1G
+      - --overprovisioned
+      - --node-id=0
+      - --mode=dev-container
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:${KAFKA_HOST_PORT:-19092}
+    ports:
+      - "${KAFKA_HOST_PORT:-19092}:19092"     # Kafka API trên máy tại localhost:19092
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes:
+      - redpanda-data:/var/lib/redpanda/data
+    restart: unless-stopped
+
+  redpanda-console:
+    image: redpandadata/console:v2.7.2
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    ports:
+      - "${CONSOLE_PORT:-8080}:8080"          # Xem topic và message tại http://localhost:8080
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Spark standalone gồm một master và một worker
+  spark-master:
+    <<: *spark-common
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master",
+              "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    ports:
+      - "${MASTER_UI_PORT:-8081}:8080"        # Xem worker và ứng dụng tại http://localhost:8081
+    restart: unless-stopped
+
+  spark-worker:
+    <<: *spark-common
+    depends_on:
+      - spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker",
+              "spark://spark-master:7077",
+              "--cores", "${SPARK_WORKER_CORES:-4}", "--memory", "${SPARK_WORKER_MEMORY:-4g}",
+              "--webui-port", "8080"]
+    ports:
+      - "${WORKER_UI_PORT:-8082}:8080"        # Xem executor và log tại http://localhost:8082
+    restart: unless-stopped
+
+  # JupyterLab để khám phá dữ liệu và vẽ biểu đồ Gold
+  jupyter:
+    build:
+      context: ./images
+      target: jupyter
+    image: final-project/jupyter:3.5.3
+    user: root
+    depends_on:
+      - spark-master
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+    command: ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-root",
+              "--ServerApp.token=", "--ServerApp.password=", "--notebook-dir=/home/work"]
+    ports:
+      - "${JUPYTER_PORT:-8888}:8888"          # Mở JupyterLab tại http://localhost:8888, không cần token
+      - "${JUPYTER_SPARK_UI_PORT:-4050}:4040" # Trang Spark UI của notebook
+    volumes:
+      - ./notebooks:/home/work
+      # Notebook đọc và chạy job cùng đường dẫn với Airflow
+      - ./jobs:/opt/airflow/jobs
+      - ./data:/data
+    restart: unless-stopped
+
+  # Airflow 3.3.2 dùng LocalExecutor, mở giao diện không cần đăng nhập
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      - postgres-db-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "airflow"]
+      interval: 10s
+      retries: 5
+      start_period: 5s
+    restart: always
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /opt/airflow/logs /opt/airflow/dags /opt/airflow/plugins /opt/airflow/config \
+                 /data/raw /data/lakehouse /data/checkpoints
+        chown -R "${AIRFLOW_UID:-50000}:0" /opt/airflow/logs /opt/airflow/config /opt/airflow/plugins
+        chown "${AIRFLOW_UID:-50000}:0" /data/raw /data/lakehouse /data/checkpoints
+        chmod 777 /data/raw /data/lakehouse /data/checkpoints
+        /entrypoint airflow version
+    environment:
+      <<: *airflow-common-env
+      _AIRFLOW_DB_MIGRATE: "true"
+    user: "0:0"
+
+  airflow-apiserver:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "${AIRFLOW_PORT:-8085}:8080"          # Mở Airflow tại http://localhost:8085
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: always
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    environment:
+      <<: *airflow-common-env
+      # Executor kết nối về driver qua tên dịch vụ này
+      SPARK_LOCAL_HOSTNAME: airflow-scheduler
+    ports:
+      - "${DRIVER_UI_PORT:-4040}:4040"        # Trang Spark UI của job đang chạy
+      - "${DRIVER_UI_PORT2:-4041}:4041"       # Trang Spark UI của job thứ hai
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type SchedulerJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: always
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+      spark-master:
+        condition: service_started
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type DagProcessorJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: always
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  airflow-triggerer:
+    <<: *airflow-common
+    command: triggerer
+    healthcheck:
+      test: ["CMD-SHELL", 'airflow jobs check --job-type TriggererJob --hostname "$${HOSTNAME}"']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: always
+    depends_on:
+      <<: *airflow-common-depends-on
+      airflow-init:
+        condition: service_completed_successfully
+
+  # Công cụ tải và phát dữ liệu theo yêu cầu, xem DATASETS.md
+  fetch:
+    <<: *tools-common
+    entrypoint: ["python", "/tools/fetch.py"]
+    volumes:
+      - ./tools:/tools:ro
+      - ./data:/data
+    environment:
+      HOME: /tmp
+      # In log ngay khi ghi ra file hoặc đường ống
+      PYTHONUNBUFFERED: "1"
+
+  producer:
+    <<: *tools-common
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: redpanda:9092
+      PYTHONUNBUFFERED: "1"
+    entrypoint: ["python", "/tools/replay.py"]
+
+volumes:
+  postgres-db-volume:
+  redpanda-data:

@@ -1,0 +1,17 @@
+{
+  "chronos-2-small": {
+    "model_id": "autogluon/chronos-2-small",
+    "revision": "ddec01313e50b6bc58ebaa92ede81bc24a3d9f9a",
+    "license": "apache-2.0"
+  },
+  "chronos-3-mini": {
+    "model_id": "amazon/chronos-3-mini",
+    "revision": "beab35ff4ac40b6a0c1c814cc2911c87af64cc2f",
+    "license": "apache-2.0"
+  },
+  "chronos-3-tiny": {
+    "model_id": "amazon/chronos-3-tiny",
+    "revision": "54f1ce6f9b179e4d276c025ba91ccb17c93df235",
+    "license": "apache-2.0"
+  }
+}

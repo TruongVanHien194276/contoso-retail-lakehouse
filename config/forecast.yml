@@ -1,0 +1,10 @@
+horizon: 7
+context_days: 112
+cpu_threads: 2
+batch_size: 2
+series_count: 5
+selection_end: '2024-04-30'
+validation_cutoffs: ['2024-05-05', '2024-05-12', '2024-05-19', '2024-05-26']
+test_cutoffs: ['2024-06-02', '2024-06-09', '2024-06-16', '2024-06-23']
+final_cutoff: '2024-06-30'
+near_best_wape_points: 1.0
