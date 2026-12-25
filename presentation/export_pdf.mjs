@@ -1,6 +1,14 @@
 // Xuất từ PPTX cuối, dùng font có sẵn trên máy
 import fs from 'node:fs/promises';
-import { FileBlob, PresentationFile, registerPdfFontFace } from '@oai/artifact-tool';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+const runtimeRequire = process.env.RUNTIME_NODE_MODULES
+  ? createRequire(`${process.env.RUNTIME_NODE_MODULES}/package.json`)
+  : createRequire(import.meta.url);
+const { FileBlob, PresentationFile, registerPdfFontFace } = await import(
+  pathToFileURL(runtimeRequire.resolve('@oai/artifact-tool')).href
+);
 
 const [source, target] = process.argv.slice(2);
 if (!source || !target) throw new Error('Cần đường dẫn PPTX và PDF');

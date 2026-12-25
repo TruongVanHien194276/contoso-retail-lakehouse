@@ -229,8 +229,26 @@ def main():
 
         print(json.dumps(result, indent=2), flush=True)
     finally:
-        # Chỉ dọn container/volume mang tên ngẫu nhiên của lượt CI này
-        command(["down", "--volumes"], "cleanup")
+        try:
+            # Linux giữ UID của container, trả quyền cho tiến trình chạy CI
+            command(
+                [
+                    "run",
+                    "--rm",
+                    "--no-deps",
+                    "--entrypoint",
+                    "/bin/chown",
+                    "spark",
+                    "-R",
+                    f"{os.getuid()}:{os.getgid()}",
+                    "/data",
+                    "/artifacts",
+                ],
+                "ownership",
+            )
+        finally:
+            # Chỉ dọn container/volume mang tên ngẫu nhiên của lượt CI này
+            command(["down", "--volumes"], "cleanup")
 
 
 if __name__ == "__main__":

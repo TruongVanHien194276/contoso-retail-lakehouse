@@ -32,4 +32,5 @@
 - `selected_model.json`: model được chọn bằng validation, không dùng test để chọn
 - `model_card.md`: kỳ đánh giá, phạm vi sử dụng và giới hạn dữ liệu
 - CI trên GitHub xem mục Actions của repo, không coi kiểm thử tại máy là kết quả của GitHub
+- CI trả quyền thư mục fixture về UID/GID của runner sau khi Spark ghi, để bước triển khai chạy được trên Linux
 - Không đưa raw CSV, dữ liệu khách hàng, checkpoint hoặc trọng số mô hình vào đây

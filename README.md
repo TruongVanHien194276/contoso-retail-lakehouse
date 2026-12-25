@@ -15,6 +15,22 @@
 ## Bắt đầu
 
 ```bash
+# Máy mới, cần Git, Docker Desktop ARM64 và uv
+mkdir -p ~/Documents/Coder
+cd ~/Documents/Coder
+git clone https://github.com/TruongVanHien194276/contoso-retail-lakehouse.git
+cd contoso-retail-lakehouse
+cp .env.example .env
+uv sync --locked --python 3.11
+```
+
+- Chỉ clone một lần, máy đã có project dùng lệnh mở app bên dưới
+- Docker dành khoảng 4 GB RAM, chạy lần lượt từng phần theo hướng dẫn
+- Lần đầu cần thời gian build image và tải nguồn, không tính vào demo 6 phút
+- Clone mới làm tiếp Giai đoạn 0–2 rồi Giai đoạn 3 để có snapshot cho app
+- Kiểm nhanh từ fixture không tải Contoso: build image Spark rồi chạy `scripts/ci_integration.py` và `scripts/ci_deploy.py`
+
+```bash
 cd ~/Documents/Coder/contoso-retail-lakehouse
 uv sync --locked
 uv run streamlit run dashboard/app.py --server.address 127.0.0.1
@@ -23,6 +39,7 @@ uv run streamlit run dashboard/app.py --server.address 127.0.0.1
 - Lệnh mở app dành cho máy đã có snapshot, clone mới cần chạy các bước nạp dữ liệu trước
 - Hướng dẫn mở rộng tại [docs/stages-3b-6-7.md](docs/stages-3b-6-7.md), demo tại [docs/defense-demo.md](docs/defense-demo.md)
 - [Slide bảo vệ](presentation/Contoso-Retail-Lakehouse-Defense.pptx) và [bản PDF](presentation/Contoso-Retail-Lakehouse-Defense.pdf)
+- [Đối chiếu chi tiết ba buổi](reports/requirements.md), [kết quả nghiệm thu](reports/README.md)
 
 
 - Đọc hướng dẫn setup, từng lệnh, đầu vào/đầu ra và giải thích code tại [docs/stages-0-2.md](docs/stages-0-2.md)

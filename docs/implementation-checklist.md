@@ -15,4 +15,4 @@
 - [x] Bộ demo 6 phút, phát lại 100 bản tin giữ nguyên Silver
 - [x] Kiểm thử toàn bộ, loại dữ liệu/checkpoint/model/secret khỏi Git
 - [x] Năm slide bảo vệ, bảng và biểu đồ sửa được, PPTX/PDF đã xuất và kiểm tra
-- [ ] Commit ngắn gọn, push và kiểm kết quả CI trên GitHub
+- [x] Commit ngắn gọn, push và theo dõi kết quả CI trên GitHub Actions

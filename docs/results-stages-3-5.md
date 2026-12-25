@@ -112,7 +112,7 @@
 | B28: grain, surrogate key, role-playing date, Unknown | Sơ đồ README, `dim_date`, hai khóa ngày trong fact |
 | B28: ít nhất hai tính năng Delta/Iceberg | Delta MERGE và time travel có kiểm thực tế |
 | B28: DAG batch/streaming tách, phụ thuộc, retry | Hai DAG, pool một slot, mã lượt chạy Airflow |
-| B28/B29: Gold metrics và dashboard | 3 bảng KPI, 4 trang Streamlit, số liệu business |
+| B28/B29: Gold metrics và dashboard | 3 bảng KPI, 11 trang Streamlit, số liệu business |
 | B29: README tái lập, demo bằng terminal/UI | Lệnh theo bước trong README, log và báo cáo nghiệm thu |
 
 - Slide cho phép Delta **hoặc** Iceberg với ít nhất hai tính năng, luồng chính hiện dùng Delta

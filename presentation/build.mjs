@@ -9,6 +9,7 @@ const root = process.env.PROJECT_ROOT ?? path.resolve(path.dirname(fileURLToPath
 const skill = process.env.PRESENTATIONS_SKILL_DIR;
 const workspace = process.env.DECK_WORKSPACE;
 const python = process.env.RUNTIME_PYTHON;
+const deckName = process.env.DECK_NAME ?? 'Contoso-Retail-Lakehouse-Defense';
 if (!skill || !workspace || !python) throw new Error('Cần runtime trình chiếu của Codex');
 
 const { finalizePresentation, makeSpeakerNotesParagraphs, applyPresentationChartFont } =
@@ -160,7 +161,7 @@ const correctness = page(
   'Fact giữ nguyên sau phát lại',
   'Grain là một dòng hàng, dimension dùng khóa thay thế và ngày đóng hai vai',
   'Nguồn: Đối soát Contoso tháng 01/2024 và kiểm star schema',
-  ['Chỉ ra fact_sales_star chỉ giữ khóa dimension và số đo', 'Đọc cùng dim_date bằng hai alias placed và delivered', 'Phân biệt bản rộng phục vụ app với fact chuẩn'],
+  ['Chỉ ra fact_sales_star chỉ giữ khóa dimension và số đo', 'Đọc cùng dim_date bằng hai alias placed và delivered', 'Phân biệt bản rộng phục vụ app với fact chuẩn', 'Silver cách ly JSON sai, thiếu khóa/tham chiếu, số lượng/giá/ngày không hợp lệ', 'Một bản tin có thể vi phạm nhiều luật, tổng từng luật không bằng số quarantine'],
   ['artifacts/evidence/star_schema.json', 'artifacts/evidence/replay_comparison.json', 'artifacts/evidence/gold_core.json', 'artifacts/evidence/dq.json'],
 );
 const dateNode = box(correctness, 'dim_date\nđặt và giao', 220, 190, 240, 82);
@@ -180,7 +181,7 @@ table(correctness, [
   ['Thiếu khóa dim', '0', '0'],
 ], { left: 650, top: 205, width: 574, height: 300 }, [254, 160, 160]);
 text(correctness, 'Phát lại thêm 5.000 dòng nguồn', 650, 535, 574, 42, '19pt', teal, true);
-text(correctness, '76 bản tin lỗi vào quarantine\nSilver còn 0 vi phạm', 650, 590, 574, 64, '17pt', muted);
+text(correctness, 'JSON / khóa / tham chiếu / số lượng / giá / ngày\n76 quarantine · Silver 0 vi phạm', 650, 590, 574, 64, '16pt', muted);
 
 const insight = page(
   'Online tạo phần lớn doanh thu tháng 01',
@@ -237,7 +238,7 @@ for (const [i, slide] of pres.slides.items.entries()) {
 const candidate = path.join(workspace, 'work/deck-preview/candidate.pptx');
 await (await PresentationFile.exportPptx(pres)).save(candidate);
 execFileSync(python, [path.join(root, 'presentation/add_chart_sources.py'), candidate]);
-const finalPath = path.join(workspace, 'outputs/Contoso-Retail-Lakehouse-Defense.pptx');
+const finalPath = path.join(workspace, `outputs/${deckName}.pptx`);
 const finalized = await finalizePresentation({
   workspaceDir: workspace, candidatePath: candidate, finalPath,
   pythonExecutable: python,
@@ -249,8 +250,8 @@ const finalized = await finalizePresentation({
   requiredNativeTableOwnerSlides: [3, 5], requiredNativeChartOwnerSlides: [4],
   nativeChartContracts: ['4:1:percent-distribution'], fontPolicy,
   verifyArtifactToolImport: true,
-  receiptPath: path.join(workspace, 'work/deck-preview/validation.json'),
+  receiptPath: path.join(workspace, `work/deck-preview/${deckName}-validation.json`),
 });
 execFileSync(process.execPath, [path.join(root, 'presentation/export_pdf.mjs'), finalPath,
-  path.join(workspace, 'outputs/Contoso-Retail-Lakehouse-Defense.pdf')]);
+  path.join(workspace, `outputs/${deckName}.pdf`)]);
 console.log(JSON.stringify({ finalPath, finalized }, null, 2));

@@ -1,0 +1,12 @@
+{
+  "sha256": "58429a3dd6e0e39922dc126f25721a39897aaee88e67babe1783cf222a19bfc1",
+  "slides": 5,
+  "package_integrity": "pass",
+  "layout_findings": 0,
+  "import_passed": true,
+  "editable_chart_passed": true,
+  "all_slides_reopened_rendered_and_visually_checked": true,
+  "native_powerpoint_open_verified": false,
+  "notes_slides": 5,
+  "pdf_pages": 5
+}
