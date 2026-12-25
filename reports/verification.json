@@ -403,7 +403,7 @@
   },
   "forecast_validation": {
     "passed": true,
-    "checked_at": "2026-12-25T02:51:38.958809+00:00",
+    "checked_at": "2026-12-25T02:55:35.212889+00:00",
     "source_snapshot": "e0c17dda9ff2469bbce97103bcc51342",
     "source_rows": 201510,
     "series_rows": 910,
@@ -633,7 +633,24 @@
     "gold_rows": 500,
     "revenue_usd": "29500"
   },
-  "collected_at": "2026-12-25T02:54:50.961629+00:00",
+  "model_selection": {
+    "model": "seasonal-naive",
+    "model_id": "seasonal-naive-7",
+    "model_revision": "rule-v1",
+    "validation_wape_pct": 11.665744726905409,
+    "best_validation_wape_pct": 11.665744726905409,
+    "reason": "Trong 1 điểm % WAPE tốt nhất trên validation, ưu tiên ít RAM rồi inference nhanh",
+    "source_snapshot": "e0c17dda9ff2469bbce97103bcc51342",
+    "selection_uses_test": false
+  },
+  "local_deployment": {
+    "version": "clean-20261225",
+    "sha256": "7f8bd3f1e94f2064699a735a914fc3a4e4709eb314d649bc6c3384766f27d1ce",
+    "archive": "contoso.tar.gz",
+    "status": "passed",
+    "scope": "local app smoke, shared read-only Gold snapshot"
+  },
+  "collected_at": "2026-12-25T06:41:10.653762+00:00",
   "scope": "Các lượt chạy thực tế tại máy, CI GitHub xem Actions",
   "currency_note": "net_local trong bằng chứng cũ là giá cơ sở USD"
 }

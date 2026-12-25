@@ -43,6 +43,15 @@ def main():
     fixture.pop("data")
     fixture.pop("evidence")
     proofs["local_ci_fixture"] = fixture
+    proofs["model_selection"] = json.loads(
+        (ROOT / "artifacts/ml/selected_model.json").read_text()
+    )
+    deployment = EVIDENCE / "deploy_manifest.json"
+
+    if deployment.exists():
+        current = json.loads(deployment.read_text())
+        current.pop("target", None)
+        proofs["local_deployment"] = current
     proofs["collected_at"] = datetime.now(timezone.utc).isoformat()
     proofs["scope"] = "Các lượt chạy thực tế tại máy, CI GitHub xem Actions"
     proofs["currency_note"] = "net_local trong bằng chứng cũ là giá cơ sở USD"
@@ -55,8 +64,6 @@ def main():
         "leaderboard.csv",
         "performance.csv",
         "horizon_metrics.csv",
-        "selected_model.json",
-        "model_card.md",
     ]:
         shutil.copyfile(ROOT / "artifacts/ml" / name, REPORTS / name)
 

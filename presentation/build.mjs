@@ -131,7 +131,7 @@ const date = text(cover, 'Tháng 12/2026', 72, 609, 920, 34, '17pt', '#B5CAD7');
 date.text.italic = true;
 cover.speakerNotes.text = makeSpeakerNotesParagraphs({
   cues: ['Giới thiệu bài toán theo dõi doanh thu, chất lượng dữ liệu và dự báo lượng bán', 'Chạy luân phiên dịch vụ trên Apple M3 RAM 8 GB'],
-  sources: ['README.md và docs/implementation-checklist.md trong repo project'],
+  sources: ['README.md và reports/requirements.md trong repo project'],
 });
 
 const architecture = page(

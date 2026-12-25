@@ -28,7 +28,7 @@
 | B28: lịch, retry, chống chạy chồng | DAG config và pool `spark_one_job` | Retry 1, khoảng chờ, max active run 1, pool một slot |
 | B28: chạy lại cùng ngày không đổi | Hai lượt batch ngày 02/01/2024 | Gold, số lượng, doanh thu, DIM giữ nguyên |
 | B28: repo sạch chạy theo README | Workflow GitHub và fixture CI | Cài bằng uv.lock, build Spark, Kafka/Delta, CDC/Iceberg, giải nén gói và mở app |
-| B28: README có thiết kế, luật, query, RAM | README và docs theo giai đoạn | Có lệnh, input/output từng bước, sơ đồ Mermaid và cấu hình M3 8 GB |
+| B28: README có thiết kế, luật, query, RAM | README | Có lệnh, input/output từng bước, sơ đồ Mermaid và cấu hình M3 8 GB |
 | B28: BI đọc Gold, có biểu đồ/nhận định | Streamlit, DuckDB, Plotly | 11 trang, bảng, CSV, bộ lọc, Pareto/ABC/Lorenz/heatmap/violin/waterfall |
 | B29: tối đa năm slide | `presentation/` | Đúng 5 trang gồm cả bìa, PPTX có bảng/biểu đồ sửa được và PDF |
 | B29: demo, có phép thử phát lại | `docs/defense-demo.md` | Lịch demo 6 phút, phát lại 100 dòng thực đo 73,26 giây |

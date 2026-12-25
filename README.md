@@ -37,19 +37,15 @@ uv run streamlit run dashboard/app.py --server.address 127.0.0.1
 ```
 
 - Lệnh mở app dành cho máy đã có snapshot, clone mới cần chạy các bước nạp dữ liệu trước
-- Hướng dẫn mở rộng tại [docs/stages-3b-6-7.md](docs/stages-3b-6-7.md), demo tại [docs/defense-demo.md](docs/defense-demo.md)
+- Hướng dẫn chạy đầy đủ nằm trong README này, demo tại [docs/defense-demo.md](docs/defense-demo.md)
 - [Slide bảo vệ](presentation/Contoso-Retail-Lakehouse-Defense.pptx) và [bản PDF](presentation/Contoso-Retail-Lakehouse-Defense.pdf)
-- [Đối chiếu chi tiết ba buổi](reports/requirements.md), [kết quả nghiệm thu](reports/README.md)
+- [Nguồn dữ liệu](DATASETS.md) · [Đối chiếu yêu cầu trung tâm](reports/requirements.md) · [Bằng chứng nghiệm thu](reports/verification.json)
 
 
-- Đọc hướng dẫn setup, từng lệnh, đầu vào/đầu ra và giải thích code tại [docs/stages-0-2.md](docs/stages-0-2.md)
-- Kết quả đã chạy và bảng đối soát ở [docs/results-stages-0-2.md](docs/results-stages-0-2.md)
 - Trên Mac 8 GB, dùng Redpanda và `compose.lite.yml` để chạy một ứng dụng Spark `local[2]` mỗi lượt
 - Hai truy vấn Kafka → Bronze và Bronze → Silver nằm trong `jobs/pipeline.py`, có chế độ xử lý hết rồi thoát hoặc chạy live
 - Mở kết quả tại `artifacts/profile/2024-01.json`, `artifacts/evidence/core.json`, `replay_comparison.json` và `dq.json` sau khi hoàn thành validation
 - Giai đoạn 3–5 dùng `jobs/batch.py`, hai DAG trong `dags/` và app trong `dashboard/`
-- Hướng dẫn tách riêng tại [docs/stages-3-5.md](docs/stages-3-5.md), kết quả tại [docs/results-stages-3-5.md](docs/results-stages-3-5.md)
-- Các mục Giai đoạn 0–2 bên dưới là hướng dẫn thực hành theo code đã triển khai
 
 ## 1. Phạm vi và công nghệ
 
@@ -1084,7 +1080,7 @@ cat artifacts/evidence/stages67.json
 - `app_smoke.pages` đủ 11 trang, `cdc_data_present` và `ml_data_present` đều `true`
 - Server staging chỉ mở lúc kiểm rồi tự dừng, app đang dùng tại 8501 được giữ nguyên
 - Mỗi bước ghi thời gian riêng, không lấy thời gian inference để đại diện thời gian cả pipeline
-- Lượt nghiệm thu đã chạy xem [docs/results-stages-6-7.md](docs/results-stages-6-7.md)
+- Lượt nghiệm thu nằm trong [reports/verification.json](reports/verification.json), mục `stages67`
 
 ### 7.4 · Tự đóng gói và mở bản staging
 
@@ -1132,6 +1128,24 @@ uv run --group ml streamlit run \
 - Chỉ chạy service phục vụ bước đang demo, không mở toàn stack trên Mac 8 GB
 - Nguồn, checkpoint, log, model weights và `.env` được loại khỏi Git
 - `reports/` chỉ giữ số liệu tổng hợp và biên bản kiểm thử để người chấm đối chiếu
+- `build.mjs`, `add_chart_sources.py` và `export_pdf.mjs` trong `presentation/` là nguồn dựng slide, cần runtime trình chiếu của Codex
+- PPTX có bảng/biểu đồ sửa được và speaker notes, PDF dùng để xem nhanh, không cần dựng lại để chạy pipeline
+- RAM/tốc độ trên slide giữ lượt đo ban đầu, lượt chạy lại xem `reports/performance.csv`, WAPE giữ nguyên
+
+### Đọc bằng chứng nghiệm thu
+
+| File | Nội dung |
+|---|---|
+| `reports/verification.json` | Gold, phát lại, DQ, CDC, Airflow, lựa chọn model và nghiệm thu 6–7 |
+| `reports/leaderboard.csv` | MAE, RMSE, WAPE, bias, pinball và coverage |
+| `reports/performance.csv` | Thời gian load/inference và peak RAM từng model |
+| `reports/horizon_metrics.csv` | Sai số theo ngày dự báo thứ 1–7 |
+| `reports/unit-tests.txt` | Kết quả pytest đã chạy |
+| `reports/presentation.json` | Kết quả kiểm tra PPTX/PDF |
+
+- File chi tiết của model vẫn ở `artifacts/ml`, log và các lượt nghiệm thu ở `artifacts/logs` và `artifacts/evidence`
+- Lượt nghiệm thu 6–7 gần nhất mất 107,97 giây khi đã có Gold history và model cache, 23 test qua, staging đủ 11 trang và HTTP healthy
+- Các số đo là kết quả của từng lượt chạy, không phải cam kết thời gian hoặc tổng RAM của cả máy
 
 ### Đối chiếu rubric B27/B28/B29
 

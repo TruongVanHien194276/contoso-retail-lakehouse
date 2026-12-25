@@ -42,7 +42,7 @@ bash scripts/spark.sh /app/jobs/verify_stage2.py \
 - Bronze tăng theo số message đã gửi, Silver chống trùng theo khóa nghiệp vụ
 - Không xóa checkpoint để làm xanh một lỗi demo
 - Mở tab Spark UI 4040 trong lúc job chạy, tab Structured Streaming là bằng chứng luồng đang xử lý
-- Đã có bài dừng/khởi động lại riêng, xem `docs/results-stages-0-2.md`
+- Bài dừng/khởi động lại ở Giai đoạn 2 trong README, bằng chứng trong `reports/verification.json` mục `live`
 
 ```bash
 # Xem các lượt chạy đã lưu, không khởi động thêm Spark job
