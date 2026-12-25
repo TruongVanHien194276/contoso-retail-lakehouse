@@ -1,5 +1,5 @@
 model,model_id,revision,load_seconds,inference_median_seconds,inference_p90_seconds,peak_process_mib,timing_unit,cpu_threads,source_snapshot
-seasonal-naive,seasonal-naive-7,rule-v1,8.25000461190939e-06,0.0011857710196636617,0.0013680418254807592,109.984375,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342
-chronos-2-small,autogluon/chronos-2-small,ddec01313e50b6bc58ebaa92ede81bc24a3d9f9a,4.59460383397527,0.047470875026192516,0.05058122498448938,530.546875,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342
-chronos-3-mini,amazon/chronos-3-mini,beab35ff4ac40b6a0c1c814cc2911c87af64cc2f,3.2774495830526575,0.14860356249846518,0.16157926693558694,622.703125,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342
-chronos-3-tiny,amazon/chronos-3-tiny,54f1ce6f9b179e4d276c025ba91ccb17c93df235,3.2852116250433028,0.0901347704930231,0.09922968308674171,520.203125,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342
+seasonal-naive,seasonal-naive-7,rule-v1,1.500011421740055e-06,0.0012805829755961895,0.0014003293821588157,121.984375,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342
+chronos-2-small,autogluon/chronos-2-small,ddec01313e50b6bc58ebaa92ede81bc24a3d9f9a,4.654465250088833,0.05222204199526459,0.11756384989712385,495.328125,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342
+chronos-3-mini,amazon/chronos-3-mini,beab35ff4ac40b6a0c1c814cc2911c87af64cc2f,3.3128841249272227,0.1624626879929565,0.1735515962471254,597.015625,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342
+chronos-3-tiny,amazon/chronos-3-tiny,54f1ce6f9b179e4d276c025ba91ccb17c93df235,3.2383487910265103,0.09216833347454667,0.094853974878788,511.734375,"Một cutoff × 5 chuỗi × 7 ngày, sau warmup",2,e0c17dda9ff2469bbce97103bcc51342

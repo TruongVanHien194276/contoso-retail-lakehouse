@@ -115,7 +115,7 @@ uv run pytest -q
 curl --fail http://127.0.0.1:8501/_stcore/health
 ```
 
-- Có 17 bài kiểm thử, gồm công thức và AppTest cho 11 trang
+- Có 23 bài kiểm thử, gồm công thức, lịch dự báo và AppTest cho 11 trang
 - Kiểm thêm bộ lọc một ngày/kênh Online, bỏ hết kênh và các phép chia mẫu số 0
 - Health trả `ok` khi server đang mở
 

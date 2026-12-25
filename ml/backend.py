@@ -43,7 +43,7 @@ def load_model(name, threads=2):
     return pipeline, metadata
 
 
-def predict(pipeline, context, horizon=7, batch_size=2):
+def predict(pipeline, context, horizon=7, batch_size=2, context_days=112):
     if pipeline is None:
         return seasonal_naive(context, horizon)
 
@@ -58,7 +58,7 @@ def predict(pipeline, context, horizon=7, batch_size=2):
             prediction_length=horizon,
             quantile_levels=[0.1, 0.5, 0.9],
             batch_size=batch_size,
-            context_length=112,
+            context_length=context_days,
             cross_learning=False,
             freq="D",
         )

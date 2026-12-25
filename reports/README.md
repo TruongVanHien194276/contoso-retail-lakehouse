@@ -20,7 +20,7 @@
 | Dashboard | 11 trang, bảng/CSV, nhiều dạng biểu đồ và công thức business |
 | Lịch sử | 201.510 dòng, 182 ngày, doanh thu 169.098.858,7086 USD |
 | Dự báo | 5 nhóm hàng, 4 mô hình, 4 cutoff validation + 4 cutoff test, horizon 7 ngày |
-| Test | 17 bài qua tại máy, chi tiết `unit-tests.txt` |
+| Test | 23 bài qua tại máy, chi tiết `unit-tests.txt` |
 | CI tích hợp tại máy | 553 bản tin → 500 Silver/Gold, 3 quarantine, doanh thu 29.500 USD |
 | Triển khai thử | Giải nén gói đã kiểm SHA-256, mở 11 trang từ mã trong gói, CDC/ML có dữ liệu |
 | Demo | Phát lại 100 bản tin mất 73,26 giây, Bronze tăng 100, Silver và tổng tiền giữ nguyên |
@@ -31,6 +31,7 @@
 - `horizon_metrics.csv`: lỗi theo ngày dự báo
 - `selected_model.json`: model được chọn bằng validation, không dùng test để chọn
 - `model_card.md`: kỳ đánh giá, phạm vi sử dụng và giới hạn dữ liệu
+- `stages-6-7.json`: lượt chạy lại bốn model, đối soát Gold, diễn tập và kiểm gói staging
 - CI trên GitHub xem mục Actions của repo, không coi kiểm thử tại máy là kết quả của GitHub
 - CI trả quyền thư mục fixture về UID/GID của runner sau khi Spark ghi, để bước triển khai chạy được trên Linux
 - Không đưa raw CSV, dữ liệu khách hàng, checkpoint hoặc trọng số mô hình vào đây

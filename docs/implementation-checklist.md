@@ -11,6 +11,8 @@
 - [x] Lịch sử 01–06/2024 đi qua Kafka → Spark → Delta, Gold khớp nguồn
 - [x] Đánh giá bốn mô hình trên cùng validation/test và ghi RAM/thời gian
 - [x] Trang dự báo, so sánh model và dải P10/P50/P90
+- [x] Validator ML đối chiếu actual với Gold, tính lại metric và kiểm lịch không rò rỉ tương lai
+- [x] Nghiệm thu 6–7 bằng một lệnh, đủ 23 test, staging có CDC/ML và HTTP healthy
 - [x] CI tích hợp từ fixture nhỏ, workflow phát hành và triển khai thử tại máy
 - [x] Bộ demo 6 phút, phát lại 100 bản tin giữ nguyên Silver
 - [x] Kiểm thử toàn bộ, loại dữ liệu/checkpoint/model/secret khỏi Git

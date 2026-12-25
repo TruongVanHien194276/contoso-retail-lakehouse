@@ -246,18 +246,6 @@
     "added_messages": 100,
     "before": {
       "namespace": "core",
-      "bronze_messages": 46583,
-      "audited_messages": 46583,
-      "quarantine": 0,
-      "silver_rows": 41583,
-      "distinct_keys": 41583,
-      "silver_violations": 0,
-      "quantity": 129904,
-      "net_local": "34734071.2966",
-      "rules": {}
-    },
-    "after": {
-      "namespace": "core",
       "bronze_messages": 46683,
       "audited_messages": 46683,
       "quarantine": 0,
@@ -270,8 +258,22 @@
       "missing_source_keys": 0,
       "unexpected_keys": 0
     },
-    "seconds": 73.26,
-    "checked_at": "2026-12-25T02:18:50.897728+00:00"
+    "after": {
+      "namespace": "core",
+      "bronze_messages": 46783,
+      "audited_messages": 46783,
+      "quarantine": 0,
+      "silver_rows": 41583,
+      "distinct_keys": 41583,
+      "silver_violations": 0,
+      "quantity": 129904,
+      "net_local": "34734071.2966",
+      "rules": {},
+      "missing_source_keys": 0,
+      "unexpected_keys": 0
+    },
+    "seconds": 59.77,
+    "checked_at": "2026-12-25T02:52:47.171498+00:00"
   },
   "ci_deploy_manifest": {
     "version": "ci-556dddc89c",
@@ -399,6 +401,228 @@
       }
     ]
   },
+  "forecast_validation": {
+    "passed": true,
+    "checked_at": "2026-12-25T02:51:38.958809+00:00",
+    "source_snapshot": "e0c17dda9ff2469bbce97103bcc51342",
+    "source_rows": 201510,
+    "series_rows": 910,
+    "backtest_rows": 1120,
+    "future_rows_all_models": 140,
+    "deployed_forecast_rows": 35,
+    "models": [
+      "seasonal-naive",
+      "chronos-2-small",
+      "chronos-3-mini",
+      "chronos-3-tiny"
+    ],
+    "selected_model": "seasonal-naive",
+    "actuals_match_gold": true,
+    "schedules_and_quantiles_valid": true,
+    "metrics_recomputed": true,
+    "selection_uses_test": false,
+    "max_model_process_mib": 597.015625,
+    "forecast_from": "2024-07-01",
+    "forecast_to": "2024-07-07"
+  },
+  "stages67": {
+    "version": "stage67-20261225-025116-db5de6",
+    "started_at": "2026-12-25T02:51:16.717476+00:00",
+    "machine": "arm64",
+    "python": "3.11.15",
+    "config": {
+      "horizon": 7,
+      "context_days": 112,
+      "cpu_threads": 2,
+      "batch_size": 2,
+      "series_count": 5,
+      "selection_end": "2024-04-30",
+      "validation_cutoffs": [
+        "2024-05-05",
+        "2024-05-12",
+        "2024-05-19",
+        "2024-05-26"
+      ],
+      "test_cutoffs": [
+        "2024-06-02",
+        "2024-06-09",
+        "2024-06-16",
+        "2024-06-23"
+      ],
+      "final_cutoff": "2024-06-30",
+      "near_best_wape_points": 1.0
+    },
+    "passed": true,
+    "steps": [
+      {
+        "name": "stop_heavy_services",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/stop_heavy_services.log",
+        "seconds": 0.51,
+        "passed": true
+      },
+      {
+        "name": "fetch_models",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/fetch_models.log",
+        "seconds": 0.29,
+        "passed": true
+      },
+      {
+        "name": "backtest",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/backtest.log",
+        "seconds": 20.36,
+        "passed": true
+      },
+      {
+        "name": "forecast",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/forecast.log",
+        "seconds": 0.51,
+        "passed": true
+      },
+      {
+        "name": "forecast_validation",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/forecast_validation.log",
+        "seconds": 0.67,
+        "passed": true
+      },
+      {
+        "name": "ruff_check",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/ruff_check.log",
+        "seconds": 0.13,
+        "passed": true
+      },
+      {
+        "name": "ruff_format",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/ruff_format.log",
+        "seconds": 0.08,
+        "passed": true
+      },
+      {
+        "name": "tests",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/tests.log",
+        "seconds": 8.1,
+        "passed": true
+      },
+      {
+        "name": "defense_replay",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/defense_replay.log",
+        "seconds": 59.81,
+        "passed": true
+      },
+      {
+        "name": "stop_demo_broker",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/stop_demo_broker.log",
+        "seconds": 0.6,
+        "passed": true
+      },
+      {
+        "name": "package",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/package.log",
+        "seconds": 0.18,
+        "passed": true
+      },
+      {
+        "name": "deploy",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/deploy.log",
+        "seconds": 9.3,
+        "passed": true
+      },
+      {
+        "name": "staged_app",
+        "log": "artifacts/logs/stage67-20261225-025116-db5de6/staged_app.log",
+        "seconds": 6.52,
+        "passed": true
+      }
+    ],
+    "forecast": {
+      "passed": true,
+      "checked_at": "2026-12-25T02:51:38.958809+00:00",
+      "source_snapshot": "e0c17dda9ff2469bbce97103bcc51342",
+      "source_rows": 201510,
+      "series_rows": 910,
+      "backtest_rows": 1120,
+      "future_rows_all_models": 140,
+      "deployed_forecast_rows": 35,
+      "models": [
+        "seasonal-naive",
+        "chronos-2-small",
+        "chronos-3-mini",
+        "chronos-3-tiny"
+      ],
+      "selected_model": "seasonal-naive",
+      "actuals_match_gold": true,
+      "schedules_and_quantiles_valid": true,
+      "metrics_recomputed": true,
+      "selection_uses_test": false,
+      "max_model_process_mib": 597.015625,
+      "forecast_from": "2024-07-01",
+      "forecast_to": "2024-07-07"
+    },
+    "demo": {
+      "passed": true,
+      "added_messages": 100,
+      "before": {
+        "namespace": "core",
+        "bronze_messages": 46683,
+        "audited_messages": 46683,
+        "quarantine": 0,
+        "silver_rows": 41583,
+        "distinct_keys": 41583,
+        "silver_violations": 0,
+        "quantity": 129904,
+        "net_local": "34734071.2966",
+        "rules": {},
+        "missing_source_keys": 0,
+        "unexpected_keys": 0
+      },
+      "after": {
+        "namespace": "core",
+        "bronze_messages": 46783,
+        "audited_messages": 46783,
+        "quarantine": 0,
+        "silver_rows": 41583,
+        "distinct_keys": 41583,
+        "silver_violations": 0,
+        "quantity": 129904,
+        "net_local": "34734071.2966",
+        "rules": {},
+        "missing_source_keys": 0,
+        "unexpected_keys": 0
+      },
+      "seconds": 59.77,
+      "checked_at": "2026-12-25T02:52:47.171498+00:00"
+    },
+    "app_smoke": {
+      "passed": true,
+      "rows": 41583,
+      "source_snapshot": "fba0749f53c145148a3711c0b998f09b",
+      "pages": [
+        "Bán hàng",
+        "Xu hướng",
+        "Sản phẩm",
+        "Khách hàng",
+        "Thị trường",
+        "Chiết khấu",
+        "Biên lãi",
+        "Giao hàng",
+        "Chất lượng dữ liệu",
+        "Vận hành CDC",
+        "Dự báo & mô hình"
+      ],
+      "cdc_data_present": true,
+      "ml_data_present": true
+    },
+    "http": {
+      "passed": true,
+      "port": 61077
+    },
+    "release": {
+      "version": "stage67-20261225-025116-db5de6",
+      "sha256": "46c54c01b62b22cb6d004e7d45cc26af1d5802f5b490cde80cc851f7795ca227",
+      "archive": "contoso.tar.gz"
+    },
+    "finished_at": "2026-12-25T02:53:04.686379+00:00",
+    "seconds": 107.97
+  },
   "local_ci_fixture": {
     "passed": true,
     "run_id": "556dddc89c",
@@ -409,7 +633,7 @@
     "gold_rows": 500,
     "revenue_usd": "29500"
   },
-  "collected_at": "2026-12-25T02:27:54.924444+00:00",
+  "collected_at": "2026-12-25T02:54:50.961629+00:00",
   "scope": "Các lượt chạy thực tế tại máy, CI GitHub xem Actions",
   "currency_note": "net_local trong bằng chứng cũ là giá cơ sở USD"
 }

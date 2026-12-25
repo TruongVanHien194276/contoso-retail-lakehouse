@@ -4,6 +4,7 @@
 - `Contoso-Retail-Lakehouse-Defense.pdf`: bản xem nhanh từ PPTX cuối
 - Bảng, biểu đồ và sơ đồ trong PPTX sửa được, biểu đồ có workbook nhúng
 - Số liệu lấy từ báo cáo chạy thật của pipeline và backtest
+- RAM/tốc độ trên slide giữ lượt đo ban đầu, lượt đo lại ở `docs/results-stages-6-7.md`, WAPE của bốn model giữ nguyên
 - Thuyết trình theo `docs/defense-demo.md`
 
 ## Nguồn dựng

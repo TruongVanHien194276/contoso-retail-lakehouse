@@ -44,6 +44,13 @@ def main():
             "connect",
             "ops-postgres",
             "kafka-cdc",
+            "airflow-scheduler",
+            "airflow-dag-processor",
+            "airflow-apiserver",
+            "airflow-triggerer",
+            "spark-worker",
+            "spark-master",
+            "jupyter",
         ],
     )
     run(

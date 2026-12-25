@@ -33,6 +33,12 @@ def main():
         value = json.loads((EVIDENCE / name).read_text())
         proofs[name.removesuffix(".json")] = value
 
+    for name in ["forecast_validation.json", "stages67.json"]:
+        if (EVIDENCE / name).exists():
+            proofs[name.removesuffix(".json")] = json.loads(
+                (EVIDENCE / name).read_text()
+            )
+
     fixture = json.loads((ROOT / "work/ci/last_run.json").read_text())
     fixture.pop("data")
     fixture.pop("evidence")

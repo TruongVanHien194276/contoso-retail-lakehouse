@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 
 import pandas as pd
-import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 from ml.backend import load_model, predict
 from ml.common import context_at, metrics
 from ml.prepare import prepare
+from ml.settings import load_settings
 
 
 MODELS = [
@@ -30,8 +30,11 @@ FOLDER = ROOT / "artifacts/ml"
 
 
 def worker(name):
-    config = yaml.safe_load((ROOT / "config/forecast.yml").read_text())
+    config = load_settings()
     dataset = json.loads((FOLDER / "dataset.json").read_text())
+    assert dataset["forecast_config"] == config, (
+        "Cấu hình đã đổi giữa lượt chạy"
+    )
     series = pd.read_parquet(FOLDER / "series.parquet")
     series["ds"] = pd.to_datetime(series["ds"])
 
@@ -39,8 +42,16 @@ def worker(name):
     pipeline, metadata = load_model(name, config["cpu_threads"])
     load_seconds = time.perf_counter() - started
 
-    warm = context_at(series, config["validation_cutoffs"][0])
-    predict(pipeline, warm, config["horizon"], config["batch_size"])
+    warm = context_at(
+        series, config["validation_cutoffs"][0], config["context_days"]
+    )
+    predict(
+        pipeline,
+        warm,
+        config["horizon"],
+        config["batch_size"],
+        config["context_days"],
+    )
 
     predictions = []
     timings = []
@@ -52,7 +63,11 @@ def worker(name):
 
             start = time.perf_counter()
             forecast = predict(
-                pipeline, context, config["horizon"], config["batch_size"]
+                pipeline,
+                context,
+                config["horizon"],
+                config["batch_size"],
+                config["context_days"],
             )
             elapsed = time.perf_counter() - start
 
@@ -94,7 +109,11 @@ def worker(name):
         series, config["final_cutoff"], config["context_days"]
     )
     future = predict(
-        pipeline, final_context, config["horizon"], config["batch_size"]
+        pipeline,
+        final_context,
+        config["horizon"],
+        config["batch_size"],
+        config["context_days"],
     )
     future["model"] = name
     future["model_id"] = metadata["model_id"]
@@ -114,7 +133,10 @@ def worker(name):
         "inference_median_seconds": float(durations.median()),
         "inference_p90_seconds": float(durations.quantile(0.9)),
         "peak_process_mib": peak_mib,
-        "timing_unit": "Một cutoff × 5 chuỗi × 7 ngày, sau warmup",
+        "timing_unit": (
+            f"Một cutoff × {len(dataset['selected_series'])} chuỗi "
+            f"× {config['horizon']} ngày, sau warmup"
+        ),
         "cpu_threads": config["cpu_threads"],
         "source_snapshot": dataset["source_snapshot"],
         "folds": timings,
@@ -183,7 +205,7 @@ def combine():
         FOLDER / "horizon_metrics.csv", index=False
     )
 
-    config = yaml.safe_load((ROOT / "config/forecast.yml").read_text())
+    config = load_settings()
     validation = leaderboard.loc[leaderboard["split"] == "validation"]
     best = validation["wape_pct"].min()
     eligible = validation.loc[
@@ -219,6 +241,7 @@ def combine():
 
 def write_card(leaderboard, choice):
     dataset = json.loads((FOLDER / "dataset.json").read_text())
+    config = dataset["forecast_config"]
     selected = leaderboard.loc[
         (leaderboard["model"] == choice["model"])
         & (leaderboard["split"] == "test")
@@ -235,7 +258,9 @@ def write_card(leaderboard, choice):
         "- Chuỗi được chọn bằng số lượng 01–04/2024, trước thời gian đánh giá",
         "- Validation: 06/05–02/06, test: 03/06–30/06/2024, "
         "mỗi mốc dự báo 7 ngày",
-        "- Mỗi mốc chỉ đọc tối đa 112 ngày đã quan sát, dùng CPU 2 thread",
+        f"- Context tối đa {config['context_days']} ngày, "
+        f"CPU {config['cpu_threads']} thread, "
+        f"horizon {config['horizon']} ngày",
         "- Các model Chronos chạy zero-shot, không fine-tune trên máy 8 GB",
         "- Baseline chỉ có P50, không gán dải dự báo giả cho baseline",
         "- P10–P90 là dải mục tiêu 80%, xem coverage thực đo ở leaderboard",

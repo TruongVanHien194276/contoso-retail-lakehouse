@@ -47,6 +47,9 @@ def show_forecasts():
     result = load_results(str(folder), ready.stat().st_mtime_ns)
     choice = result["selected"]
     dataset = result["dataset"]
+    settings = dataset.get("forecast_config", {})
+    context_days = settings.get("context_days", 112)
+    series_count = len(dataset["selected_series"])
     scores = result["scores"]
     performance = result["performance"]
     models = performance["model"].tolist()
@@ -70,7 +73,7 @@ def show_forecasts():
     )
     columns[1].metric("WAPE test", f"{selected_test['wape_pct']:.2f}%")
     columns[2].metric(
-        "Inference / 5 chuỗi",
+        f"Inference / {series_count} chuỗi",
         f"{selected_perf['inference_median_seconds'] * 1000:.1f} ms",
     )
     columns[3].metric(
@@ -188,7 +191,8 @@ def show_forecasts():
         line={"dash": "dash"},
     )
     figure.update_layout(
-        title=f"{name} · Dự báo 7 ngày sau 30/06/2024",
+        title=f"{name} · Dự báo {future['ds'].min():%d/%m}–"
+        f"{future['ds'].max():%d/%m/%Y}",
         xaxis_title="Ngày",
         yaxis_title="Số lượng sản phẩm",
         hovermode="x unified",
@@ -236,8 +240,8 @@ def show_forecasts():
         st.write(choice["reason"])
         st.markdown(
             "- Validation: 06/05–02/06, test: 03/06–30/06/2024\n"
-            "- Mỗi cutoff chỉ đọc tối đa 112 ngày quá khứ\n"
-            "- Zero-shot từ model có sẵn, không fine-tune\n"
+            f"- Mỗi cutoff chỉ đọc tối đa {context_days} ngày quá khứ\n"
+            "- Chronos chạy zero-shot, baseline lặp lại tuần gần nhất\n"
             "- Số bán chưa phản ánh nhu cầu bị mất khi hết tồn kho\n"
             "- Dữ liệu mô phỏng, lịch sử ngắn, chưa kết luận hiệu quả thực tế"
         )

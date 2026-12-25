@@ -7,17 +7,17 @@ from pathlib import Path
 
 import duckdb
 import pandas as pd
-import yaml
 
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from dashboard.data import snapshot
+from ml.settings import load_settings
 
 
 def prepare(namespace):
-    config = yaml.safe_load((ROOT / "config/forecast.yml").read_text())
+    config = load_settings()
     manifest, paths = snapshot(namespace)
 
     expected = sum(
@@ -85,8 +85,12 @@ def prepare(namespace):
         "days": len(calendar),
         "selected_series": selected,
         "selection_end": config["selection_end"],
-        "selection_rule": "Top 5 theo số lượng 01–04/2024",
+        "selection_rule": (
+            f"Top {config['series_count']} theo số lượng "
+            f"đến hết {config['selection_end']}"
+        ),
         "rows": len(series),
+        "forecast_config": config,
         "from": "2024-01-01",
         "to": "2024-06-30",
     }

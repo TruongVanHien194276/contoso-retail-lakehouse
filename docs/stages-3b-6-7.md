@@ -1,5 +1,8 @@
 # Hoàn thiện CDC, dự báo và bộ bảo vệ
 
+- Hướng dẫn Giai đoạn 6–7 đầy đủ, gồm cách kiểm file, lỗi thường gặp và lệnh nghiệm thu nằm trong [README](../README.md#giai-đoạn-6--dự-báo-sáu-tháng-trên-cpu)
+- Kết quả chạy lại hai giai đoạn nằm trong [biên bản](results-stages-6-7.md)
+
 ## Giai đoạn 3B · PostgreSQL, Debezium và Iceberg
 
 ### Đầu vào và đầu ra
@@ -95,7 +98,7 @@ cat artifacts/evidence/gold_history.json
 ```bash
 uv sync --locked --group ml
 uv run --group ml python ml/fetch_models.py
-uv run python ml/prepare.py --namespace history
+uv run --group ml python ml/prepare.py --namespace history
 ```
 
 - Model, revision và license ghi trong `config/models.json`, không dùng `main` thay cho revision cố định

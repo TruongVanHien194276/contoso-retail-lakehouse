@@ -751,11 +751,51 @@ uv run pytest -q
 curl --fail http://127.0.0.1:8501/_stcore/health
 ```
 
-- Có 17 bài kiểm thử, gồm công thức, fixture, dự báo và AppTest cho 11 trang
+- Có 23 bài kiểm thử, gồm công thức, fixture, lịch đánh giá, dự báo và AppTest cho 11 trang
 - Kiểm thêm bộ lọc một ngày/kênh Online, bỏ hết kênh và các phép chia mẫu số 0
 - Health trả `ok` khi server đang mở
 
 ## Giai đoạn 6 · Dự báo sáu tháng trên CPU
+
+### Mục tiêu và điều kiện bắt đầu
+
+- Dự báo số lượng bán mỗi ngày cho 5 nhóm hàng trong 7 ngày tiếp theo
+- Dùng kết quả để theo dõi nhóm có lượng bán dự kiến cao, khoảng bất định lớn hoặc sai số cao
+- Đây là dự báo lượng bán, chưa phải hệ thống tối ưu đặt hàng vì nguồn không có tồn kho và lead time nhập hàng
+- Đầu vào là Gold history 01–06/2024, không đọc trực tiếp CSV vào model
+- Đầu ra gồm chuỗi đã chốt, backtest, bảng so sánh, số đo tài nguyên và forecast
+- Giai đoạn 0–5 phải có Gold core và bản xuất CDC trước khi nghiệm thu cả Giai đoạn 7
+
+```bash
+cd ~/Documents/Coder/contoso-retail-lakehouse
+mkdir -p artifacts/logs artifacts/evidence
+
+# Chỉ cần làm một lần để cài thêm PyTorch và Chronos
+uv sync --locked --group ml --python 3.11
+
+# Kiểm Python và thư viện đang được dùng
+uv run --group ml python -c \
+  "import sys, torch; print(sys.version); print(torch.__version__)"
+```
+
+- `.venv` dùng Python 3.11 ARM64 trên Mac, Spark tiếp tục dùng Python trong Docker
+- Giữ `--group ml` trong lệnh ML để uv không gỡ thư viện của nhóm này giữa chừng
+- Không chạy hai lệnh backtest song song, không mở Spark/Jupyter khi model đang chạy
+- Model dùng CPU 2 thread, batch size 2, tối đa 5 chuỗi và 112 ngày context
+- Mỗi model chạy trong tiến trình riêng, kết thúc rồi mới nạp model tiếp theo
+- Bộ kiểm đầu ra yêu cầu peak RAM của từng tiến trình model không quá 2.048 MiB
+- Peak model không phải tổng RAM của cả máy, vẫn cần chừa RAM cho macOS và Docker
+
+```mermaid
+flowchart LR
+    G[Gold history · 201510 dòng] --> P[prepare · 5 nhóm × 182 ngày]
+    P --> B[Backtest · 4 validation + 4 test]
+    B --> C[Chọn bằng validation + RAM]
+    C --> F[Forecast · 5 nhóm × 7 ngày]
+    B --> V[So lỗi, tốc độ, RAM, dải dự báo]
+    F --> D[Streamlit · Dự báo và mô hình]
+    V --> D
+```
 
 ### 6.1 · Nạp lịch sử qua pipeline thật
 
@@ -776,12 +816,34 @@ cat artifacts/evidence/gold_history.json
 - `fact_sales_star` là fact chuẩn chỉ giữ khóa dimension và số đo, `fact_sales_line` là bản rộng cho app
 - `jobs/publish_star.py` kiểm cả core/history và join `dim_date` hai vai trò mà không làm đổi số dòng
 
+| Tháng | Dòng nguồn cần đối soát |
+|---|---:|
+| 01/2024 | 41.583 |
+| 02/2024 | 51.026 |
+| 03/2024 | 25.535 |
+| 04/2024 | 15.142 |
+| 05/2024 | 35.455 |
+| 06/2024 | 32.769 |
+| Tổng | 201.510 |
+
+- Nếu đã có đủ history, không cần phát lại sáu tháng chỉ để chạy model
+- Marker `history_backfill.json` chỉ cho biết tháng đã nạp, không thay cho kiểm tra bảng đích
+- Không xóa bảng, checkpoint hoặc marker riêng lẻ để sửa lỗi rồi coi đó là resume thành công
+- Script dừng service nặng của project trước, giữ nguyên volume và dữ liệu các project khác
+- Lần đầu phải đợi từng ứng dụng Spark xong, log riêng có dạng `history_2024-02_stream.log`
+
 ### 6.2 · Cài nhóm ML và tải model
 
 ```bash
 uv sync --locked --group ml
-uv run --group ml python ml/fetch_models.py
-uv run python ml/prepare.py --namespace history
+uv run --group ml python ml/fetch_models.py \
+  > artifacts/logs/fetch_models.log 2>&1
+uv run --group ml python ml/prepare.py --namespace history
+
+# Sau khi đã tải đủ, kiểm cache mà không gọi mạng
+uv run --group ml python ml/fetch_models.py --offline
+
+cat artifacts/ml/dataset.json
 ```
 
 - Model, revision và license ghi trong `config/models.json`, không dùng `main` thay cho revision cố định
@@ -789,6 +851,21 @@ uv run python ml/prepare.py --namespace history
 - `config/forecast.yml` giữ horizon, cửa sổ quá khứ, cutoff và giới hạn CPU
 - Chọn 5 nhóm theo số lượng 01–04, trước các mốc đánh giá
 - Bộ chuỗi có 910 dòng: 5 nhóm × 182 ngày, chỉ điền 0 sau khi kiểm đủ ngày trong fact
+
+| File code | Luồng xử lý |
+|---|---|
+| `ml/settings.py` | Đọc YAML, kiểm giới hạn CPU/batch/context và chặn lịch đánh giá chồng ngày |
+| `ml/prepare.py` | Kiểm manifest, gom số lượng từ Gold, chọn top 5 trước kỳ đánh giá, tạo lịch đủ ngày |
+| `ml/common.py` | Cắt context theo từng chuỗi, baseline theo tuần và công thức sai số |
+| `ml/backend.py` | Nạp đúng revision, chạy CPU, thống nhất tên P10/P50/P90 |
+| `ml/backtest.py` | Mỗi model một worker, warmup, dự báo từng cutoff, gom bảng so sánh và chọn model |
+| `ml/forecast.py` | Đọc model đã chọn, kiểm cutoff và xuất dự báo sử dụng |
+| `scripts/validate_forecasting.py` | Đọc lại Gold và đối chiếu chuỗi, lịch, actual, phân vị, metric và model được chọn |
+
+- `dataset.json` ghi snapshot nguồn, danh sách nhóm và bản cấu hình dùng cho lượt chạy
+- `series.parquet` có `series_id`, `ds`, `y`, mỗi dòng là lượng bán của một nhóm trong một ngày
+- `series_id` là tên nhóm, `ds` là ngày, `y` là tổng `quantity`
+- Không lấy giá, ngày giao hoặc số bán sau cutoff làm đặc trưng
 
 ### 6.3 · Backtest rồi xuất dự báo
 
@@ -810,6 +887,10 @@ cat artifacts/ml/leaderboard.csv
 cat artifacts/ml/selected_model.json
 ```
 
+- Đầu tiên đọc `artifacts/logs/backtest.log`, phải có đủ bốn dòng `Đã đánh giá: ...`
+- Mỗi worker có log riêng tại `artifacts/logs/ml_<model>.log`
+- Nếu một worker lỗi, sửa theo log rồi chạy lại backtest, không dùng lẫn kết quả cũ/mới để kết luận
+- Đợi backtest và kiểm đầu ra xong rồi mới mở trang dự báo hoặc đóng gói app
 - Chạy tuần tự Seasonal Naive(7), Chronos-2 Small, Chronos-3 Mini, Chronos-3 Tiny
 - Mỗi model có một tiến trình riêng, PyTorch CPU 2 thread, batch size 2
 - Mỗi cutoff đọc tối đa 112 ngày đã quan sát, dự báo 7 ngày
@@ -817,6 +898,39 @@ cat artifacts/ml/selected_model.json
 - Không đưa ngày giao, doanh thu tương lai hoặc giá trị sau cutoff vào context
 - Giữ nguyên tiêu chí chọn: trong 1 điểm % WAPE tốt nhất trên validation, ưu tiên RAM thấp rồi thời gian inference
 - Không đổi tiêu chí sau khi thấy kết quả test
+
+| Phần | Khoảng dữ liệu | Mục đích |
+|---|---|---|
+| Chọn nhóm | 01/01–30/04/2024 | Chọn 5 nhóm bán nhiều trước thời gian đánh giá |
+| Validation | Dự báo 06/05–02/06/2024 | Chọn model, không dùng test để chọn |
+| Test | Dự báo 03/06–30/06/2024 | Báo sai số trên phần giữ lại |
+| Forecast cuối | Dự báo 01–07/07/2024 | Đầu ra sử dụng, chưa có actual để chấm |
+
+- Ví dụ cutoff `2024-06-23`: chỉ đọc đến hết 23/06, dự báo 24–30/06
+- Mỗi split có 4 cutoff × 5 nhóm × 7 ngày = 140 dự báo cho một model
+- Tổng backtest có 4 model × 2 split × 140 = 1.120 dòng
+- Forecast của cả bốn model có 140 dòng, forecast model được chọn có 35 dòng
+- Warmup chạy trước khi bấm giờ inference, thời gian load model ghi riêng
+- Cửa sổ context trong adapter lấy từ YAML, không giữ một hằng số riêng trong model
+
+### 6.4 · Đọc bảng so sánh đúng cách
+
+| Chỉ số | Cách tính / cách đọc |
+|---|---|
+| MAE | Trung bình `abs(P50 - actual)`, đơn vị sản phẩm/ngày/nhóm |
+| RMSE | Căn trung bình bình phương lỗi, nhạy với lỗi lớn |
+| WAPE | `sum(abs(P50 - actual)) / sum(abs(actual)) × 100`, nhỏ hơn thường tốt hơn |
+| Bias | `sum(P50 - actual) / sum(abs(actual)) × 100`, dương là dự báo cao hơn thực tế |
+| Coverage | Tỷ lệ actual nằm trong P10–P90, dải này có mục tiêu 80% |
+| Pinball | Lỗi phân vị trung bình tại 0,1 / 0,5 / 0,9, nhỏ hơn tốt hơn |
+| Độ rộng dải | Trung bình `P90 - P10`, đọc cùng coverage |
+| Inference median/P90 | Thời gian sau warmup cho một cutoff của cả 5 nhóm |
+| Peak process MiB | Bộ nhớ cực đại của tiến trình, gồm model và thư viện |
+
+- WAPE không có mẫu số khi actual toàn 0, để trống thay vì ghi vô cực hoặc 0 giả
+- Không lấy trung bình WAPE các nhóm để thay WAPE chung
+- Baseline chỉ có P50, không bịa dải P10/P90 để đủ biểu đồ
+- Bảng dưới giữ lượt đo ban đầu, lượt chạy lại xem `artifacts/ml/performance.csv`
 
 | Mô hình | WAPE validation | WAPE test | Peak RAM MiB | Median giây / 5 chuỗi |
 |---|---:|---:|---:|---:|
@@ -832,7 +946,33 @@ cat artifacts/ml/selected_model.json
 - So cả độ rộng dải và coverage, không gọi WAPE là phần trăm dự báo đúng
 - Dự báo 01–07/07/2024 chưa có thực tế để chấm, không dùng dữ liệu tương lai giả làm actual
 
-### File kết quả
+### 6.5 · Kiểm từng đầu ra
+
+```bash
+uv run --group ml python scripts/validate_forecasting.py
+cat artifacts/evidence/forecast_validation.json
+
+# Xem schema, ngày và vài dòng dự báo
+uv run --group ml python - <<'PY'
+import pandas as pd
+
+frame = pd.read_parquet('artifacts/ml/forecast.parquet')
+print(frame.dtypes)
+print('Số dòng:', len(frame))
+print(frame[['series_id', 'ds', 'p50']].head(10).to_string(index=False))
+print('Từ:', frame['ds'].min(), 'đến:', frame['ds'].max())
+PY
+```
+
+- Báo cáo phải có `passed: true`, `actuals_match_gold: true`, `metrics_recomputed: true`
+- Kiểm đủ khóa model/nhóm/cutoff/ngày, không chỉ đếm tổng số dòng
+- Đối chiếu actual trực tiếp với `fact_sales_line` của đúng snapshot Gold history
+- Kiểm đúng revision, không NaN/inf ở P50, số lượng không âm, `P10 ≤ P50 ≤ P90`
+- Tính lại leaderboard và lỗi theo horizon từ từng dự báo, phát hiện CSV còn sót của lượt cũ
+- Chọn lại model từ validation và tài nguyên, kiểm `selection_uses_test: false`
+- Kiểm 35 dòng forecast cuối khớp model đã chọn trong bảng dự báo của bốn model
+
+### 6.6 · File kết quả
 
 | File dưới `artifacts/ml` | Nội dung |
 |---|---|
@@ -845,10 +985,42 @@ cat artifacts/ml/selected_model.json
 | `selected_model.json`, `forecast.parquet` | Mô hình đã chọn và đầu ra sử dụng |
 | `model_card.md` | Cách đánh giá, lý do chọn và giới hạn |
 
+```bash
+uv run --group ml streamlit run dashboard/app.py \
+  --server.address 127.0.0.1 --server.port 8501
+```
+
+- Mở `http://127.0.0.1:8501`, chọn **Dự báo & mô hình**
+- So validation/test, xem RAM và thời gian, lỗi ngày thứ 1–7, actual so với P50 và dải P10–P90
+- Chọn model học sâu để xem dải dự báo, baseline giữ P50
+- Chọn nhóm khác rồi tải CSV để đối chiếu với `forecasts_all_models.parquet`
+- Không chạy model trong Streamlit, app chỉ đọc kết quả đã xuất
+
+### 6.7 · Khi cần sửa cấu hình hoặc xử lý lỗi
+
+| Trường hợp | Cách làm |
+|---|---|
+| Chưa có `history/manifest.json` | Chạy backfill rồi kiểm `gold_history.json` trước |
+| `--offline` báo thiếu model | Chạy fetch một lần có Internet, giữ nguyên revision trong JSON |
+| `Cấu hình đã đổi` hoặc snapshot không khớp | Chạy lại toàn bộ backtest rồi forecast và validator |
+| Cutoff sớm hơn kỳ chọn model | Dùng cutoff từ 02/06/2024 trở đi, trong phạm vi dữ liệu đã quan sát |
+| Muốn đổi context/batch | Sửa YAML, giữ giới hạn cho M3 8GB rồi chạy lại backtest |
+| Máy chậm hoặc thiếu RAM | Dừng Spark/Airflow/Jupyter, giảm CPU và batch xuống 1, đọc log model đang chạy |
+| Muốn đổi bộ tháng hoặc thêm nhóm | Sửa phần tạo dataset và thiết kế lại lịch đánh giá, không chỉ đổi ngày CLI |
+| Đang có một backtest chạy | Đợi xong, không mở lượt thứ hai ghi chung `artifacts/ml` |
+
 
 ## Giai đoạn 7 · CI/CD và bảo vệ
 
-### Kiểm thử và triển khai gói
+### 7.1 · Đầu vào, đầu ra và thứ tự chạy
+
+- Đầu vào: code, uv.lock, Gold core, bản xuất CDC và bộ kết quả ML đã qua validator
+- Đầu ra: log từng bước, gói tar.gz, SHA-256, app staging và biên bản nghiệm thu
+- Staging chạy mã từ gói đã giải nén, dùng chung dữ liệu local để tiết kiệm dung lượng
+- Đây là triển khai thử trên laptop, chưa phải cloud hoặc cụm HA
+- Luồng chạy: kiểm code → kiểm dữ liệu/model → đóng gói → giải nén → test app → kiểm HTTP
+
+### 7.2 · Chạy kiểm thử
 
 ```bash
 uv run ruff check .
@@ -868,7 +1040,91 @@ uv run python scripts/ci_deploy.py
 - CI trên GitHub chạy unit check, build Spark, kiểm Kafka/Delta, Debezium/Iceberg rồi kiểm triển khai
 - Workflow release đóng gói riêng theo tag `v*`, kết quả CI và artifact nằm trên GitHub Actions
 
-### Chuẩn bị bảo vệ
+- `pytest -m 'not integration'` chạy unit test không cần Gold, dùng trong job `check`
+- `pytest -q` tại máy kiểm thêm export và app với Gold core 41.583 dòng
+- Fixture CI có dữ liệu riêng trong `work/ci/<run_id>`, không ghi vào bảng core/history đang dùng
+- Sau Spark, CI trả quyền fixture về UID/GID của runner để Linux chép được báo cáo
+- Không dùng `docker system prune` hoặc xóa mọi volume để dọn một lượt test
+
+### 7.3 · Nghiệm thu đủ hai giai đoạn bằng một lệnh
+
+```bash
+# Dùng sau khi đã có Gold core, Gold history, CDC và model cache
+uv run --group ml python scripts/validate_stages67.py \
+  --offline-models --demo \
+  > artifacts/logs/stages67.log 2>&1
+
+tail -n 25 artifacts/logs/stages67.log
+cat artifacts/evidence/stages67.json
+```
+
+- `--offline-models`: dùng cache đã tải, thiếu file thì dừng và báo lỗi
+- `--demo`: phát lại thật 100 bản tin vào core, kiểm Silver và tổng tiền giữ nguyên
+- Thêm `--backfill` nếu cần nạp các tháng còn thiếu và dựng lại Gold history
+- Lượt chạy tạo version riêng, không ghi đè gói phát hành cũ
+- Script dừng service nặng thuộc Contoso trước khi chạy model, không dừng service project khác
+- Nếu bước nào lỗi, dừng ngay, biên bản giữ `passed: false` và đường dẫn log của bước đó
+
+| Thứ tự | Việc script thực hiện | Đầu ra cần xem |
+|---|---|---|
+| 1 | Kiểm Gold core/CDC, dừng service nặng | `stop_heavy_services.log` |
+| 2 | Kiểm hoặc tải đúng ba model | `fetch_models.log` |
+| 3 | Chạy bốn worker backtest tuần tự | `backtest.log`, các log `ml_<model>` |
+| 4 | Xuất forecast từ model được chọn | `forecast.log`, `forecast.parquet` |
+| 5 | Đối chiếu ML với Gold và tính lại metric | `forecast_validation.log`, `forecast_validation.json` |
+| 6 | Ruff, format, toàn bộ pytest | `ruff_check.log`, `ruff_format.log`, `tests.log` |
+| 7 | Nếu có `--demo`, diễn tập phát lại | `defense_replay.log`, `defense_demo.json` |
+| 8 | Đóng gói và kiểm SHA-256 | `package.log`, `manifest.json` |
+| 9 | Giải nén và chạy test bằng mã trong gói | `deploy.log`, staging `smoke.log` |
+| 10 | Mở 11 trang bằng AppTest và chạy server staging | `staged_app.log`, `http.log` |
+
+- Log riêng nằm trong `artifacts/logs/stage67-<thời_gian>-<mã>/`
+- Dòng cuối phải có `GIAI ĐOẠN 6–7: ĐẠT`
+- `stages67.json` phải có `passed: true`, `forecast.passed: true`, `http.passed: true`
+- `app_smoke.pages` đủ 11 trang, `cdc_data_present` và `ml_data_present` đều `true`
+- Server staging chỉ mở lúc kiểm rồi tự dừng, app đang dùng tại 8501 được giữ nguyên
+- Mỗi bước ghi thời gian riêng, không lấy thời gian inference để đại diện thời gian cả pipeline
+- Lượt nghiệm thu đã chạy xem [docs/results-stages-6-7.md](docs/results-stages-6-7.md)
+
+### 7.4 · Tự đóng gói và mở bản staging
+
+```bash
+# Mỗi lần đóng gói dùng version mới
+VERSION="stage67-$(date +%Y%m%d-%H%M%S)"
+
+uv run --group ml python scripts/release.py package --version "$VERSION"
+uv run --group ml python scripts/release.py deploy --version "$VERSION"
+
+cat "artifacts/releases/$VERSION/manifest.json"
+cat "artifacts/staging/$VERSION/smoke.log"
+
+# Mở app từ đúng mã trong gói, dùng cổng khác app chính
+uv run --group ml streamlit run \
+  "artifacts/staging/$VERSION/dashboard/app.py" \
+  --server.address 127.0.0.1 --server.port 8502
+```
+
+- Mở `http://127.0.0.1:8502`, kiểm cả **Vận hành CDC** và **Dự báo & mô hình**
+- Ở terminal khác chạy `curl --fail http://127.0.0.1:8502/_stcore/health`, phải trả `ok`
+- Nhấn `Ctrl+C` trong terminal mở staging để dừng server
+- Gói ở `artifacts/releases/<version>/contoso.tar.gz`, không chứa raw, checkpoint, `.env` hoặc weights
+- Bản staging dùng symlink tới data và kết quả ML tại máy, không di chuyển riêng thư mục staging sang máy khác rồi kỳ vọng có dữ liệu
+- Muốn quay về mã bản trước, mở app từ version trước, không cần xóa dữ liệu hoặc checkpoint
+- Bản trước vẫn đọc dữ liệu hiện hành, đây là quay về phiên bản code, không phải khôi phục snapshot dữ liệu
+
+### 7.5 · CI trên GitHub
+
+- `.github/workflows/ci.yml` chạy khi push `main`, mở PR hoặc gọi thủ công
+- Job `check` cài theo lock, lint, format, unit test và kiểm Compose
+- Job `integration` dựng Spark, chạy Kafka/Delta fixture, CDC/Iceberg rồi thử triển khai gói
+- Artifact `integration-evidence` giữ log và báo cáo để đối chiếu sau khi runner bị dọn
+- Job CI mặc định không tải weights và không backtest Chronos, phần ML chạy tại máy bằng lệnh Giai đoạn 6–7
+- App smoke trên CI báo rõ ML có dữ liệu hay chỉ hiện hướng dẫn, không gọi trường hợp này là đã benchmark model trên GitHub
+- `.github/workflows/release.yml` tạo gói khi có tag `v*` hoặc được gọi thủ công
+- Muốn kiểm bản nào đã qua CI, đối chiếu SHA ở trang Actions với `git rev-parse HEAD`
+
+### 7.6 · Chuẩn bị bảo vệ
+
 
 - `presentation/` giữ năm slide và nguồn nội dung, gồm bìa trong giới hạn tổng
 - `docs/defense-demo.md` giữ kịch bản 6 phút với dữ liệu và stack đã chuẩn bị
